@@ -1,24 +1,23 @@
 from typing import Optional, Any
 
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.stdio import stdio_client, StdioServerParameters
 from mcp.types import CallToolResult, TextContent, GetPromptResult, ReadResourceResult, Resource, TextResourceContents, BlobResourceContents, Prompt
-from pydantic import AnyUrl
 
 
 class MCPClient:
     """Handles MCP server connection and tool execution"""
 
-    def __init__(self, mcp_server_url: str) -> None:
-        self.mcp_server_url = mcp_server_url
+    def __init__(self, server_params: StdioServerParameters) -> None:
+        self.server_params = server_params
         self.session: Optional[ClientSession] = None
         self._streams_context = None
         self._session_context = None
 
     async def __aenter__(self):
-        # Connect to MCP server and initialize session
-        self._streams_context = streamablehttp_client(self.mcp_server_url)
-        read_stream, write_stream, _ = await self._streams_context.__aenter__()
+        # Connect to MCP server via stdio and initialize session
+        self._streams_context = stdio_client(self.server_params)
+        read_stream, write_stream = await self._streams_context.__aenter__()
         self._session_context = ClientSession(read_stream, write_stream)
         self.session = await self._session_context.__aenter__()
         result = await self.session.initialize()
